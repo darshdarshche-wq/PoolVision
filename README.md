@@ -18,3 +18,6 @@ The independent Java engine was compiled and tested: ball intersection, reflecti
 moving-ball collision and shot selection. The Android activity has not been compiled or run
 because Android SDK is absent in the creation environment. No compiled APK is included.
 The trajectory model is approximate and does not predict spin, cloth friction, throw, or online game physics.
+
+## Version 2: visible manual overlay
+The LIVE button opens a user-authorized system overlay with two-corner calibration, manual ball placement, aim, suggested direct or bank shot, lock/unlock, and close controls. It does not read or automatically recognize another app, inject inputs, conceal itself, or circumvent restrictions. Use only where external aids are permitted. This version uses a distinct package id so it installs alongside version 1.

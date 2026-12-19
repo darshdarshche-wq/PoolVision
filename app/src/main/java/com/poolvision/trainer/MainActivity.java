@@ -1,6 +1,9 @@
 package com.poolvision.trainer;
 import android.app.Activity;
 import android.os.Bundle;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
 import android.graphics.*;
 import android.view.*;
 import android.widget.*;
@@ -12,6 +15,7 @@ public class MainActivity extends Activity {
     private TextView status;
     private Button move;
     private int selection=0;
+    private boolean requestingOverlay;
     private java.util.List<Shot> options=new ArrayList<>();
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
@@ -19,6 +23,7 @@ public class MainActivity extends Activity {
         status=new TextView(this);status.setTextColor(Color.WHITE);status.setTextSize(20);status.setGravity(Gravity.CENTER);root.addView(status);
         table=new Table();root.addView(table,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER);root.addView(bar,new LinearLayout.LayoutParams(-1,dp(54)));
+        button(bar,"LIVE",()->startOverlay());
         button(bar,"أفضل تسديدة",()->{options=shots(table.balls);selection=0;choose();});
         button(bar,"بديل",()->{if(!options.isEmpty()){selection=(selection+1)%options.size();choose();}});
         move=button(bar,"تحريك الكرات",()->{table.edit=!table.edit;move.setText(table.edit?"تصويب":"تحريك الكرات");table.invalidate();});
@@ -26,6 +31,23 @@ public class MainActivity extends Activity {
         button(bar,"إعادة",()->{table.reset();options.clear();});
         setContentView(root);table.reset();
     }
+    private void startOverlay(){
+        new android.app.AlertDialog.Builder(this).setTitle("PoolVision Live")
+            .setMessage("مساعد تصويب شفاف ومرئي. استخدمه فقط في التدريب والتطبيقات التي تسمح بالمساعدة. يتم ضبط مكان الترابيزة والكرات والزاوية يدويًا. لا يقرأ الشاشة ولا يتحكم في تطبيق آخر.")
+            .setPositiveButton("تشغيل", (d,w)->{
+                if(!Settings.canDrawOverlays(this)){
+                    requestingOverlay=true;
+                    Intent intent=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));
+                    startActivity(intent);
+                }else launchOverlay();
+            }).setNegativeButton("إلغاء",null).show();
+    }
+    private void launchOverlay(){
+        if(!Settings.canDrawOverlays(this))return;
+        startForegroundService(new Intent(this,OverlayService.class));
+        moveTaskToBack(true);
+    }
+    @Override protected void onResume(){super.onResume();if(requestingOverlay){requestingOverlay=false;if(Settings.canDrawOverlays(this))launchOverlay();}}
     private int dp(float x){return Math.round(x*getResources().getDisplayMetrics().density);}
     private Button button(LinearLayout b,String s,Runnable action){Button x=new Button(this);x.setText(s);x.setTextSize(17);x.setAllCaps(false);x.setTextColor(0xffe8fff2);x.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff245b50));b.addView(x,new LinearLayout.LayoutParams(0,-1,1));x.setOnClickListener(v->action.run());return x;}
     private void choose(){if(table.running)return;if(options.isEmpty()){status.setText("لا توجد تسديدة هندسية واضحة");return;}Shot s=options.get(selection);Ball cue=table.cue();if(cue==null)return;V d=s.ghost().sub(cue.p);table.angle=Math.atan2(d.y(),d.x());table.edit=false;move.setText("تحريك الكرات");table.invalidate();status.setText((s.bank()==null?"تسديدة مباشرة":"تسديدة على الحافة")+"  •  "+(selection+1)+" / "+options.size());}
